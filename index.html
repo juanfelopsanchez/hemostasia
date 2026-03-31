@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Hemostasia</title>
+
+<style>
+body { font-family: Arial; background:#eef2f7; text-align:center; }
+.container { max-width:650px; margin:auto; background:white; padding:25px; border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+input, button { padding:10px; margin:8px; }
+button { cursor:pointer; border:none; border-radius:6px; background:#4CAF50; color:white; }
+#skip { background:#f39c12; }
+#next { background:#3498db; }
+#timer { font-size:18px; font-weight:bold; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🩸 Quiz Hemostasia</h2>
+
+<div id="start">
+<input id="name" placeholder="Tu nombre">
+<br>
+<button id="startBtn">Iniciar Quiz</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<p id="progress"></p>
+<p id="timer"></p>
+<p id="question"></p>
+
+<input id="answer" placeholder="Escribe tu respuesta">
+<br>
+
+<button id="submit">Responder</button>
+<button id="skip">No estoy seguro</button>
+
+<p id="feedback"></p>
+<button id="next" style="display:none;">Siguiente</button>
+</div>
+
+<div id="result" style="display:none;"></div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+let questions = [
+
+{q:"Anticoagulante que potencia antitrombina III inhibiendo trombina y factor Xa", a:["heparina"]},
+
+{q:"Anticoagulante oral que inhibe síntesis de factores vitamina K dependientes", a:["warfarina"]},
+
+{q:"Factores afectados por warfarina", a:["2 7 9 10","ii vii ix x"]},
+
+{q:"Parámetro de monitoreo de warfarina", a:["inr"]},
+
+{q:"Antídoto de warfarina", a:["vitamina k"]},
+
+{q:"Anticoagulante que inhibe directamente factor Xa", a:["rivaroxaban","apixaban"]},
+
+{q:"Anticoagulante que inhibe directamente trombina", a:["dabigatran"]},
+
+{q:"Antídoto de heparina", a:["protamina"]},
+
+{q:"Efecto adverso de heparina", a:["trombocitopenia"]},
+
+{q:"Síndrome asociado a heparina mediado por anticuerpos", a:["hit","trombocitopenia inducida por heparina"]},
+
+{q:"Antiagregante que inhibe irreversiblemente COX-1", a:["aspirina"]},
+
+{q:"Efecto de aspirina en plaquetas", a:["disminuye tromboxano"]},
+
+{q:"Antiagregante que bloquea receptor P2Y12", a:["clopidogrel"]},
+
+{q:"Mecanismo de clopidogrel", a:["inhibe adp"]},
+
+{q:"Antiagregante que inhibe GP IIb/IIIa", a:["abciximab"]},
+
+{q:"Mecanismo de GP IIb/IIIa", a:["bloquea agregacion plaquetaria"]},
+
+{q:"Fármaco trombolítico que activa plasminógeno", a:["alteplasa","tpa"]},
+
+{q:"Efecto de trombolíticos", a:["fibrinolisis"]},
+
+{q:"Riesgo principal de trombolíticos", a:["hemorragia"]},
+
+{q:"Caso: paciente con FA requiere anticoagulación crónica, fármaco", a:["warfarina","dabigatran"]},
+
+{q:"Caso: TEP agudo, tratamiento inicial", a:["heparina"]},
+
+{q:"Caso: IAM, antiagregante básico", a:["aspirina"]},
+
+{q:"Efecto adverso de warfarina en embarazo", a:["teratogenicidad"]},
+
+{q:"Anticoagulante seguro en embarazo", a:["heparina"]},
+
+{q:"Mecanismo de heparina en cascada de coagulación", a:["activa antitrombina"]},
+
+{q:"Fármaco que prolonga TP/INR", a:["warfarina"]},
+
+{q:"Fármaco que prolonga TTPa", a:["heparina"]},
+
+{q:"Caso: paciente con INR elevado, tratamiento", a:["vitamina k"]},
+
+{q:"Fármaco que inhibe agregación plaquetaria al bloquear ADP", a:["clopidogrel"]},
+
+{q:"Efecto de aspirina sobre tromboxano A2", a:["disminuye"]},
+
+{q:"Caso: sangrado por heparina, tratamiento", a:["protamina"]},
+
+{q:"Anticoagulante oral directo (DOAC)", a:["rivaroxaban","apixaban","dabigatran"]},
+
+{q:"Fármaco que disuelve coágulos ya formados", a:["tromboliticos"]},
+
+{q:"Mecanismo de alteplasa", a:["activa plasminogeno"]},
+
+{q:"Caso: paciente con prótesis valvular mecánica, fármaco", a:["warfarina"]}
+
+];
+
+let selected = [];
+let index = 0;
+let score = 0;
+let timer;
+let timeLeft = 60;
+let answered = false;
+
+function normalize(text){
+return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function startQuiz(){
+let name = document.getElementById("name").value;
+if(!name) return alert("Ingresa tu nombre");
+
+localStorage.setItem("name", name);
+
+selected = questions.sort(()=>0.5-Math.random()).slice(0,10);
+index = 0;
+score = 0;
+
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+
+loadQuestion();
+}
+
+function loadQuestion(){
+answered = false;
+timeLeft = 60;
+
+document.getElementById("answer").value="";
+document.getElementById("answer").disabled=false;
+document.getElementById("feedback").innerHTML="";
+document.getElementById("next").style.display="none";
+
+document.getElementById("progress").innerText=`Pregunta ${index+1}/10`;
+document.getElementById("question").innerText=selected[index].q;
+
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timer = setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText=`⏱️ ${timeLeft}s`;
+
+if(timeLeft<=0){
+clearInterval(timer);
+handleAnswer(null,true);
+}
+},1000);
+}
+
+function handleAnswer(userAnswer, timeout=false){
+if(answered) return;
+answered = true;
+clearInterval(timer);
+
+document.getElementById("answer").disabled = true;
+
+let correctAnswers = selected[index].a.map(a=>normalize(a));
+let user = normalize(userAnswer || "");
+
+let isCorrect = correctAnswers.includes(user);
+
+let points = isCorrect ? Math.round((timeLeft/60)*10) : 0;
+score += points;
+
+let feedback = "";
+
+if(timeout){
+feedback = `❌ Tiempo agotado (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}else if(userAnswer===null){
+feedback = `❌ 0 pts<br>Respuesta: ${correctAnswers[0]}`;
+}else if(isCorrect){
+feedback = `✅ Correcto (+${points})`;
+}else{
+feedback = `❌ Incorrecto (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}
+
+document.getElementById("feedback").innerHTML=feedback;
+document.getElementById("next").style.display="block";
+}
+
+function nextQuestion(){
+index++;
+if(index<10){
+loadQuestion();
+}else{
+endQuiz();
+}
+}
+
+function endQuiz(){
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+let name = localStorage.getItem("name");
+let record = {name, score, date:new Date().toISOString(), tema:"hemostasia"};
+
+let history = JSON.parse(localStorage.getItem("history")||"[]");
+history.push(record);
+localStorage.setItem("history", JSON.stringify(history));
+
+document.getElementById("result").innerHTML = `
+<h3>🎯 Puntaje: ${score}/100</h3>
+<button onclick="location.reload()">Reintentar</button>
+`;
+}
+
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("submit").addEventListener("click", ()=>handleAnswer(document.getElementById("answer").value));
+document.getElementById("skip").addEventListener("click", ()=>handleAnswer(null));
+document.getElementById("next").addEventListener("click", nextQuestion);
+
+});
+</script>
+
+</body>
+</html>
